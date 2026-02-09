@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Docker Gradebook</title>
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/extjs/6.2.0/classic/theme-triton/resources/theme-triton-all.css">
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/extjs/6.2.0/ext-all.js"></script>
+
+    <style>
+        /* Full Screen Mode */
+        html, body { height: 100%; margin: 0; }
+    </style>
+</head>
+<body>
+    <script>
+        Ext.onReady(function() {
+
+            // 1. Define the Data Connection (To C# Backend)
+            var gradeStore = Ext.create('Ext.data.Store', {
+                fields: ['name', 'math', 'science', 'history'],
+                autoLoad: true,
+                proxy: {
+                    type: 'rest',
+                    url: 'http://localhost:5000/api/grades', 
+                    reader: {
+                        type: 'json'
+                    }
+                }
+            });
+
+            // 2. Create the Grid UI
+            Ext.create('Ext.grid.Panel', {
+                title: 'Teacher Gradebook (Docker + Sencha 6)',
+                store: gradeStore,
+                plugins: {
+                    ptype: 'rowediting', // Double click to edit!
+                    clicksToEdit: 2
+                },
+
+                columns: [
+                    { text: 'Student Name', dataIndex: 'name', flex: 1 },
+                    { text: 'Math', dataIndex: 'math', editor: { xtype: 'numberfield' } },
+                    { text: 'Science', dataIndex: 'science', editor: { xtype: 'numberfield' } },
+                    { text: 'History', dataIndex: 'history', editor: { xtype: 'numberfield' } },
+                    { 
+                        text: 'Average',
+                        // Calculate average automatically
+                        renderer: function(value, meta, record) {
+                            var m = record.get('math');
+                            var s = record.get('science');
+                            var h = record.get('history');
+                            var avg = (m + s + h) / 3;
+
+                            // Turn RED if failing
+                            if (avg < 50) {
+                                meta.style = "color:red; font-weight:bold;";
+                            }
+                            return avg.toFixed(1) + '%';
+                        }
+                    }
+                ],
+
+                width: '100%',
+                height: '100%',
+                renderTo: Ext.getBody()
+            });
+        });
+    </script>
+</body>
+</html>
